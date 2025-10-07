@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>GreenWardrobe — 二手衣進銷存 & 電商 Demo</title>
+  <style>
+    :root{--accent:#2b8a6b;--muted:#6b6b6b;--bg:#f6f8f6;--card:#fff}
+    *{box-sizing:border-box;font-family: 'Noto Sans TC', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial}
+    body{margin:0;background:var(--bg);color:#222}
+    .container{max-width:1100px;margin:18px auto;padding:18px}
+    header{background:linear-gradient(90deg,#fff,#f3fff7);border:1px solid #e8efe8;border-radius:12px;padding:12px}
+    .topbar{display:flex;align-items:center;gap:12px;justify-content:space-between}
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{width:44px;height:44px;border-radius:8px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+    nav a{margin-left:10px;color:var(--muted);text-decoration:none}
+    .lang-toggle{margin-left:12px}
+
+    main{margin-top:18px;display:grid;grid-template-columns:1fr 360px;gap:18px}
+    @media (max-width:980px){main{grid-template-columns:1fr}}
+
+    .card{background:var(--card);padding:14px;border-radius:10px;border:1px solid #eef3ec}
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+    @media (max-width:1100px){.grid{grid-template-columns:repeat(2,1fr)}}
+    @media (max-width:680px){.grid{grid-template-columns:1fr}}
+    .product{border-radius:10px;overflow:hidden;border:1px solid #eef3ec;background:#fff}
+    .product .media{height:180px;background:#f0f0f0;display:flex;align-items:center;justify-content:center}
+    .product img{width:100%;height:100%;object-fit:cover}
+    .product .info{padding:10px}
+    .price{font-weight:700}
+    .btn{background:var(--accent);color:#fff;padding:8px 12px;border-radius:8px;border:none;cursor:pointer}
+    .btn-ghost{background:transparent;border:1px solid #e6efe7;padding:6px 10px;border-radius:8px;cursor:pointer}
+    .low-stock{border:2px solid #ff7a7a}
+    .muted{color:var(--muted);font-size:13px}
+    .small{font-size:13px;color:var(--muted)}
+
+    /* drawer */
+    .drawer{position:fixed;right:0;top:0;bottom:0;width:420px;background:#fff;border-left:1px solid #eee;padding:18px;transform:translateX(100%);transition:transform .25s;z-index:70}
+    .drawer.open{transform:translateX(0)}
+    .cart-item{display:flex;gap:10px;margin-bottom:12px;align-items:center}
+    .cart-item img{width:64px;height:64px;object-fit:cover;border-radius:6px}
+
+    /* modal */
+    .modal-back{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:none;align-items:center;justify-content:center;z-index:80}
+    .modal-back.open{display:flex}
+    .modal{background:#fff;padding:18px;border-radius:12px;max-width:720px;width:94%}
+    .stars{display:flex;gap:6px}
+    .star{cursor:pointer}
+
+    footer{margin-top:20px;text-align:center;color:var(--muted)}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="card">
+      <div class="topbar">
+        <div class="brand">
+          <div class="logo">GW</div>
+          <div>
+            <div id="siteTitle" style="font-weight:700">GreenWardrobe</div>
+            <div class="small" id="siteTag">二手衣進銷存 / Inventory & E‑commerce Demo</div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <div id="welcomeArea" class="small"></div>
+          <nav>
+            <a href="#home" onclick="route('home')">首頁 / Home</a>
+            <a href="#inventory" onclick="route('inventory')">庫存 / Inventory</a>
+            <a href="#orders" onclick="route('orders')">我的訂單 / My Orders</a>
+            <a href="#seller" onclick="route('seller')">賣家 / Seller</a>
+          </nav>
+          <select id="lang" class="lang-toggle" onchange="setLang(this.value)">
+            <option value="auto">自動偵測 / Auto</option>
+            <option value="zh">繁體中文</option>
+            <option value="en">English</option>
+          </select>
+          <button class="btn-ghost" id="loginBtn" onclick="openLogin()">登入 / Login</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <section>
+        <div id="view" class="card">
+          <!-- dynamic -->
+        </div>
+      </section>
+
+      <aside style="width:320px">
+        <div class="card" style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong id="quickTitle">快速操作 / Quick</strong>
+            <div>
+              <button class="btn" onclick="openDrawer()" id="openCartBtn">🛒 Cart</button>
+            </div>
+          </div>
+          <div style="margin-top:10px">
+            <input id="quickSearch" placeholder="搜尋 / Search" oninput="renderProductGrid(this.value)" style="width:100%;padding:8px;border-radius:8px;border:1px solid #e6e6e6">
+            <div style="margin-top:8px" class="small">庫存總數 <span id="totalQty">0</span> · 價值 <span id="totalValue">NT$0</span></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <strong>願望清單 / Wishlist</strong>
+          <div id="wishlist" style="margin-top:10px" class="small">—</div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- drawer -->
+    <div id="drawer" class="drawer" aria-hidden="true">
+      <h3 id="drawerTitle">購物車 / Cart</h3>
+      <div id="cartItems"></div>
+      <div style="border-top:1px solid #eee;padding-top:12px;margin-top:12px">
+        <div style="display:flex;justify-content:space-between"><div id="subtotalLabel">小計</div><div id="subtotal">NT$0</div></div>
+        <div style="margin-top:12px"><button class="btn" onclick="startCheckout()">結帳 / Checkout</button></div>
+      </div>
+    </div>
+
+    <!-- login modal -->
+    <div id="modalLogin" class="modal-back" onclick="closeModal(event)">
+      <div class="modal" onclick="event.stopPropagation()">
+        <h3>會員登入 / Login</h3>
+        <div class="small">可模擬一般會員或 VIP（試用用）</div>
+        <div style="margin-top:12px">
+          <label>名稱 / Name: <input id="loginName" placeholder="e.g. 小美 / Alice"></label><br>
+          <label>電子郵件 / Email: <input id="loginEmail" placeholder="example@mail.com"></label><br>
+          <label>會員等級 / Role:
+            <select id="loginRole"><option value="member">普通 / Member</option><option value="vip">VIP</option></select>
+          </label>
+          <div style="margin-top:12px"><button class="btn" onclick="doLogin()">登入 / Login</button> <button class="btn-ghost" onclick="closeModal()">取消</button></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- checkout modal (simulate payment) -->
+    <div id="modalCheckout" class="modal-back" onclick="closeModal(event)">
+      <div class="modal" onclick="event.stopPropagation()">
+        <h3>模擬付款 / Simulated Payment</h3>
+        <div id="checkoutBody"></div>
+        <div style="margin-top:12px"><button class="btn" onclick="confirmPayment()">付款 / Pay</button> <button class="btn-ghost" onclick="closeModal()">取消</button></div>
+      </div>
+    </div>
+
+    <!-- review modal -->
+    <div id="modalReview" class="modal-back" onclick="closeModal(event)">
+      <div class="modal" onclick="event.stopPropagation()">
+        <h3>商品評價 / Review</h3>
+        <div id="reviewBody"></div>
+      </div>
+    </div>
+
+    <footer class="muted">示範系統 — 所有資料儲存在瀏覽器 (LocalStorage)。如需匯出/匯入請告訴我。</footer>
+  </div>
+
+  <script>
+    // --- Basic data / LocalStorage ---
+    const STR = {
+      zh:{home:'商品總覽',inventory:'庫存清單',orders:'我的訂單',seller:'賣家上架',wishlist:'願望清單'},
+      en:{home:'Products',inventory:'Inventory',orders:'My Orders',seller:'Seller Upload',wishlist:'Wishlist'}
+    };
+
+    function initData(){
+      const raw = localStorage.getItem('gw_ecom');
+      if(raw) return JSON.parse(raw);
+      const demo = {
+        users:[],
+        currentUser:null,
+        products:[
+          {id:'GW001',title:'復古花襯衫 / Vintage Floral Shirt',price:420,qty:5,cost:200,img:'https://picsum.photos/seed/gw1/600/600',condition:'良好',reviews:[]},
+          {id:'GW002',title:'牛仔外套 / Denim Jacket',price:980,qty:3,cost:400,img:'https://picsum.photos/seed/gw2/600/600',condition:'近新',reviews:[]},
+          {id:'GW003',title:'條紋洋裝 / Striped Dress',price:650,qty:4,cost:300,img:'https://picsum.photos/seed/gw3/600/600',condition:'良好',reviews:[]},
+          {id:'GW004',title:'皮革短裙 / Leather Skirt',price:520,qty:2,cost:150,img:'https://picsum.photos/seed/gw4/600/600',condition:'可穿',reviews:[]},
+          {id:'GW005',title:'針織毛衣 / Knit Sweater',price:380,qty:6,cost:120,img:'https://picsum.photos/seed/gw5/600/600',condition:'良好',reviews:[]},
+          {id:'GW006',title:'運動短褲 / Sport Shorts',price:240,qty:8,cost:80,img:'https://picsum.photos/seed/gw6/600/600',condition:'近新',reviews:[]}
+        ],
+        cart:[],
+        orders:[],
+        wishlist:[]
+      };
+      localStorage.setItem('gw_ecom', JSON.stringify(demo));
+      return demo;
+    }
+    let DATA = initData();
+
+    // language auto-detect
+    let LANG = localStorage.getItem('gw_lang') || 'auto';
+    const userLang = navigator.language || navigator.userLanguage;
+    if(LANG === 'auto') LANG = userLang && userLang.startsWith('en') ? 'en' : 'zh';
+    document.getElementById('lang').value = 'auto';
+
+    function setLang(val){ if(val==='auto'){ localStorage.setItem('gw_lang','auto'); LANG = userLang && userLang.startsWith('en') ? 'en' : 'zh'; } else { localStorage.setItem('gw_lang', val); LANG = val; } renderProductGrid(); renderWishlist(); renderMiniCart(); applyLabels(); }
+
+    function save(){ localStorage.setItem('gw_ecom', JSON.stringify(DATA)); }
+
+    function applyLabels(){ document.getElementById('quickTitle').textContent = LANG==='zh' ? '快速操作' : 'Quick Actions'; document.getElementById('openCartBtn').textContent = LANG==='zh' ? '🛒 購物車' : '🛒 Cart'; document.getElementById('drawerTitle').textContent = LANG==='zh' ? '購物車 / Cart' : 'Cart'; }
+    applyLabels();
+
+    // Routing
+    function route(page){ window.location.hash = page; renderRoute(page); }
+    function renderRoute(hash){ const h = hash || window.location.hash.replace('#','') || 'home'; if(h==='home'){ renderHome(); } else if(h==='inventory'){ renderInventory(); } else if(h==='orders'){ renderOrders(); } else if(h==='seller'){ renderSeller(); } }
+    window.addEventListener('hashchange', ()=>renderRoute());
+
+    // --- UI rendering ---
+    function renderHome(){ const view=document.getElementById('view'); view.innerHTML = `<h2>${LANG==='zh'?STR.zh.home:STR.en.home}</h2><div class='muted'>${LANG==='zh'?'可加入購物車、收藏、並進行評價':'Add to cart, wishlist, and leave reviews'}</div><div style='margin-top:12px' id='productGrid' class='grid'></div>`; renderProductGrid(); renderMiniCart(); renderWishlist(); }
+
+    function renderProductGrid(filter=''){ const grid=document.getElementById('productGrid'); if(!grid) return; grid.innerHTML=''; DATA.products.forEach(p=>{ if(filter && !p.title.toLowerCase().includes(filter.toLowerCase())) return; const low = p.qty <=3; const div=document.createElement('div'); div.className='product'+(low?' low-stock':''); div.innerHTML = `<div class='media'><img src='${p.img}' alt='${p.title}'></div><div class='info'><div style='font-weight:700'>${p.title}</div><div class='small'>SKU:${p.id} · ${p.condition}</div><div style='margin-top:8px' class='price'>NT$ ${p.price}</div><div class='muted'>庫存: ${p.qty} ${low?'<span style="color:#ff4d4d">(庫存低)</span>':''}</div><div style='margin-top:8px'><button class='btn' onclick="addToCart('${p.id}')">${LANG==='zh'?'加入購物車':'Add to cart'}</button> <button class='btn-ghost' onclick="toggleWishlist('${p.id}')">${LANG==='zh'?'收藏':'Wishlist'}</button> <button class='btn-ghost' onclick="openReview('${p.id}')">${LANG==='zh'?'評價':'Review'}</button></div></div>`; grid.appendChild(div); }); }
+
+    function renderInventory(){ const view=document.getElementById('view'); view.innerHTML = `<h2>${LANG==='zh'?STR.zh.inventory:STR.en.inventory}</h2><div class='muted'>${LANG==='zh'?'商品庫存與成本':'Inventory and cost'}</div><div style='margin-top:12px'><table><thead><tr><th>SKU</th><th>名稱</th><th>庫存</th><th>價格</th><th>成本</th></tr></thead><tbody id='inv'></tbody></table></div>`; const tbody=document.getElementById('inv'); tbody.innerHTML=''; DATA.products.forEach(p=>{ const tr=document.createElement('tr'); tr.innerHTML = `<td>${p.id}</td><td>${p.title}</td><td>${p.qty}</td><td>NT$ ${p.price}</td><td>NT$ ${p.cost||0}</td>`; tbody.appendChild(tr); }); }
+
+    function renderOrders(){ const view=document.getElementById('view'); view.innerHTML = `<h2>${LANG==='zh'?STR.zh.orders:STR.en.orders}</h2><div class='muted'>${LANG==='zh'?'顯示目前會員的訂單紀錄':'Shows current user orders'}</div><div style='margin-top:12px' id='myOrders'></div>`; const container=document.getElementById('myOrders'); container.innerHTML=''; const user = DATA.currentUser; if(!user){ container.innerHTML = `<div class='small'>請先登入 / Please login</div>`; return; } const userOrders = DATA.orders.filter(o=>o.user===user.email); if(userOrders.length===0) container.innerHTML = `<div class='small'>尚無訂單 / No orders</div>`; userOrders.forEach(o=>{ const d=document.createElement('div'); d.style.border='1px solid #efefef'; d.style.padding='8px'; d.style.marginBottom='8px'; let itemsHtml = o.items.map(i=>`<div>${i.title} x ${i.qty} - NT$ ${i.price*i.qty}</div>`).join(''); d.innerHTML = `<div style='font-weight:700'>Order ${o.id} - NT$ ${o.total} <span class='small'>${o.date}</span></div>${itemsHtml}`; container.appendChild(d); }); }
+
+    function renderSeller(){ const view=document.getElementById('view'); view.innerHTML = `<h2>${LANG==='zh'?STR.zh.seller:STR.en.seller}</h2><div class='muted'>${LANG==='zh'?'賣家上架/管理':'Seller can upload/manage items'}</div><div style='margin-top:12px'><label>SKU: <input id='s_sku'></label><label>名稱: <input id='s_name'></label><label>價格: <input id='s_price' type='number'></label><label>庫存: <input id='s_qty' type='number'></label><label>圖片URL: <input id='s_img'></label><div style='margin-top:8px'><button class='btn' onclick='sellerAdd()'>上架 / Add</button></div></div><div style='margin-top:12px'><h3>已上架</h3><div id='sellerList'></div></div>`; renderSellerList(); }
+
+    // --- cart / wishlist ---
+    function addToCart(sku){ const p = DATA.products.find(x=>x.id===sku); if(!p || p.qty<=0){ alert(LANG==='zh'? '無庫存' : 'Out of stock'); return; } const user = DATA.currentUser; const price = applyMemberDiscount(p.price); const existing = DATA.cart.find(c=>c.sku===sku); if(existing) existing.qty +=1; else DATA.cart.push({sku:sku,title:p.title,price:price,qty:1}); save(); renderMiniCart(); alert((LANG==='zh'? '已加入購物車: ':'Added to cart: ')+p.title); }
+
+    function applyMemberDiscount(price){ const u = DATA.currentUser; if(!u) return price; return u.role==='vip' ? Math.round(price*0.9) : price; }
+
+    function renderMiniCart(){ const el = document.getElementById('miniCart') || null; // not used
+      // update drawer and subtotal
+      const items = document.getElementById('cartItems'); if(!items) return; items.innerHTML=''; let subtotal=0; DATA.cart.forEach(ci=>{ const p = DATA.products.find(x=>x.id===ci.sku); const div = document.createElement('div'); div.className='cart-item'; div.innerHTML = `<img src='${p.img}' alt=''><div style='flex:1'><div style='font-weight:700'>${ci.title}</div><div class='small'>NT$ ${ci.price} x ${ci.qty}</div></div><div><button onclick="cartChange('${ci.sku}',-1)">-</button><br><button onclick="cartChange('${ci.sku}',1)">+</button></div>`; items.appendChild(div); subtotal += ci.price*ci.qty; }); document.getElementById('subtotal').textContent = 'NT$' + subtotal; updateWishlistUI(); }
+
+    function cartChange(sku,delta){ const it=DATA.cart.find(x=>x.sku===sku); if(!it) return; it.qty += delta; if(it.qty<=0) DATA.cart = DATA.cart.filter(x=>x.sku!==sku); save(); renderMiniCart(); }
+
+    function toggleWishlist(sku){ const idx = DATA.wishlist.indexOf(sku); if(idx>=0){ DATA.wishlist.splice(idx,1); } else { DATA.wishlist.push(sku); } save(); renderWishlist(); alert((LANG==='zh'?'已更新願望清單':'Wishlist updated')); }
+
+    function renderWishlist(){ const el = document.getElementById('wishlist'); if(!el) return; if(DATA.wishlist.length===0){ el.innerHTML = LANG==='zh'? '— 尚無收藏' : '— no items'; return; } el.innerHTML = DATA.wishlist.map(sku=>{ const p=DATA.products.find(x=>x.id===sku); return `<div style="padding:6px 0;border-bottom:1px dashed #eee"><div style='font-weight:700'>${p.title}</div><div class='small'>NT$ ${p.price}</div></div>`}).join(''); }
+
+    // --- checkout (simulate payment) ---
+    function openDrawer(){ document.getElementById('drawer').classList.add('open'); renderMiniCart(); }
+    function startCheckout(){ if(DATA.cart.length===0){ alert(LANG==='zh'?'購物車為空':'Cart is empty'); return; } document.getElementById('modalCheckout').classList.add('open'); document.getElementById('checkoutBody').innerHTML = `<div class='small'>${LANG==='zh'?'訂單內容':'Order summary'}:</div>` + DATA.cart.map(c=>`<div>${c.title} x ${c.qty} - NT$ ${c.price*c.qty}</div>`).join('') + `<div style='margin-top:8px'>${LANG==='zh'?'總金額':'Total'}: NT$ ${DATA.cart.reduce((s,i)=>s+i.price*i.qty,0)}</div>`; }
+
+    function confirmPayment(){ // simulate
+      // create order
+      const user = DATA.currentUser || {email:'guest@local',name:'Guest',role:'member'};
+      const order = {id:'ORD'+Date.now(), user:user.email, items:JSON.parse(JSON.stringify(DATA.cart)), total: DATA.cart.reduce((s,i)=>s+i.price*i.qty,0), date:new Date().toLocaleString()};
+      // decrease inventory
+      order.items.forEach(it=>{ const p = DATA.products.find(x=>x.id===it.sku); if(p) p.qty -= it.qty; if(p && p.qty<0) p.qty=0; });
+      DATA.orders.push(order); DATA.cart = []; save(); document.getElementById('modalCheckout').classList.remove('open'); document.getElementById('drawer').classList.remove('open'); alert(LANG==='zh'?'付款成功，訂單已建立':'Payment success, order created'); renderProductGrid(); renderInventory(); renderOrders(); renderMiniCart(); }
+
+    // --- reviews ---
+    function openReview(sku){ const p = DATA.products.find(x=>x.id===sku); document.getElementById('modalReview').classList.add('open'); const body = document.getElementById('reviewBody'); const existing = p.reviews || []; body.innerHTML = `<div style='font-weight:700'>${p.title}</div><div class='small'>${existing.length} 評價</div><div style='margin-top:8px'>${existing.map(r=>`<div style="border-top:1px solid #eee;padding-top:6px"><div><strong>${r.user}</strong> - ${r.score}★</div><div class='small'>${r.text}</div></div>`).join('')}</div><div style='margin-top:8px'><div>你的評分:</div><div class='stars'>${[1,2,3,4,5].map(i=>`<span class='star' onclick="submitReview('${sku}',${i})">☆</span>`).join('')}</div><textarea id='reviewText' style='width:100%;height:80px;margin-top:8px' placeholder='留言 / comment'></textarea></div>`; }
+
+    function submitReview(sku,score){ const text = document.getElementById('reviewText').value || ''; const user = DATA.currentUser? DATA.currentUser.name : 'Guest'; const p = DATA.products.find(x=>x.id===sku); if(!p.reviews) p.reviews = []; p.reviews.push({user:user,score:score,text:text,date:new Date().toLocaleString()}); save(); alert(LANG==='zh'?'感謝評價':'Thanks for review'); document.getElementById('modalReview').classList.remove('open'); }
+
+    // --- seller / inbound ---
+    function sellerAdd(){ const sku = document.getElementById('s_sku').value.trim() || 'GW'+Math.floor(Math.random()*900+100); const name = document.getElementById('s_name').value.trim() || 'New Item'; const price = Number(document.getElementById('s_price').value||0); const qty = Number(document.getElementById('s_qty').value||1); const img = document.getElementById('s_img').value || 'https://picsum.photos/seed/'+sku+'/600/600'; DATA.products.push({id:sku,title:name,price:price,qty:qty,cost:0,img:img,condition:'良好',reviews:[]}); save(); alert('已上架'); renderSellerList(); renderProductGrid(); }
+    function renderSellerList(){ const el=document.getElementById('sellerList'); if(!el) return; el.innerHTML = DATA.products.map(p=>`<div style='padding:8px;border-bottom:1px solid #eee'>${p.id} - ${p.title} (${p.qty}) <button class='btn-ghost' onclick="editItem('${p.id}')">編輯</button></div>`).join(''); }
+    function editItem(sku){ const p=DATA.products.find(x=>x.id===sku); if(!p) return; const name=prompt('名稱',p.title); if(name!==null) p.title=name; const price=prompt('價格',p.price); if(price!==null) p.price=Number(price); const qty=prompt('庫存',p.qty); if(qty!==null) p.qty=Number(qty); save(); renderProductGrid(); renderInventory(); renderSellerList(); }
+
+    // --- inventory & orders view ---
+    function renderInventory(){ renderRoute('inventory'); }
+
+    // --- user / login ---
+    function openLogin(){ document.getElementById('modalLogin').classList.add('open'); }
+    function closeModal(e){ if(e && e.target && e.target.classList.contains('modal-back')) e.target.classList.remove('open'); else { document.querySelectorAll('.modal-back').forEach(m=>m.classList.remove('open')); } }
+    function doLogin(){ const name=document.getElementById('loginName').value.trim(); const email=document.getElementById('loginEmail').value.trim(); const role=document.getElementById('loginRole').value; if(!email || !name){ alert('請填寫名稱與 Email'); return; } let user = DATA.users.find(u=>u.email===email); if(!user){ user = {name:name,email:email,role:role, wishlist:[]}; DATA.users.push(user); } else { user.name = name; user.role = role; } DATA.currentUser = user; save(); document.getElementById('modalLogin').classList.remove('open'); document.getElementById('loginBtn').textContent = (LANG==='zh'? '登出 / Logout' : 'Logout'); document.getElementById('loginBtn').onclick = doLogout; document.getElementById('welcomeArea').textContent = `${user.name} (${user.role.toUpperCase()})`; renderWishlist(); renderMiniCart(); }
+    function doLogout(){ DATA.currentUser = null; save(); document.getElementById('loginBtn').textContent = (LANG==='zh'? '登入 / Login' : 'Login'); document.getElementById('loginBtn').onclick = openLogin; document.getElementById('welcomeArea').textContent = ''; }
+
+    // --- orders view ---
+    function renderOrders(){ renderRoute('orders'); }
+
+    // --- utilities ---
+    function updateQuickStats(){ const totalQty = DATA.products.reduce((s,p)=>s+p.qty,0); const totalValue = DATA.products.reduce((s,p)=>s + p.qty * (p.cost||0),0); document.getElementById('totalQty').textContent = totalQty; document.getElementById('totalValue').textContent = 'NT$' + totalValue; }
+    function renderSellerList(){ const el=document.getElementById('sellerList'); if(el) el.innerHTML = DATA.products.map(p=>`<div style='padding:8px;border-bottom:1px solid #eee'>${p.id} - ${p.title} (${p.qty}) <button class='btn-ghost' onclick="editItem('${p.id}')">編輯</button></div>`).join(''); }
+
+    function renderCartUI(){ renderMiniCart(); renderWishlist(); updateQuickStats(); }
+
+    // Expose functions for onclick in HTML
+    window.addToCart = addToCart; window.toggleWishlist = toggleWishlist; window.openDrawer = openDrawer; window.cartChange = cartChange; window.startCheckout = startCheckout; window.confirmPayment = confirmPayment; window.openReview = openReview; window.submitReview = submitReview; window.sellerAdd = sellerAdd; window.editItem = editItem; window.renderProductGrid = renderProductGrid; window.route = route; window.setLang = setLang; window.openLogin = openLogin; window.doLogout = doLogout; window.renderInventory = renderInventory; window.renderOrders = renderOrders; window.renderSeller = renderSeller; window.renderHome = renderHome; window.renderSellerList = renderSellerList;
+
+    // initial render
+    renderRoute(); renderCartUI(); applyLabels(); updateQuickStats();
+  </script>
+</body>
+</html>

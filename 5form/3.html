@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GreenWardrobe 二手衣服購物網</title>
+  <style>
+    * {margin:0; padding:0; box-sizing:border-box;}
+    body {font-family:'Noto Sans TC', sans-serif; background:#f7f7f7; color:#333;}
+    header {background:#4CAF50; color:#fff; padding:15px 20px; display:flex; align-items:center; justify-content:space-between;}
+    header h1 {font-size:1.5rem;}
+    nav a {color:#fff; margin-left:15px; text-decoration:none; font-weight:500;}
+    main {display:flex; padding:20px; gap:20px;}
+    .sidebar {width:250px; background:#fff; padding:15px; border-radius:10px; box-shadow:0 0 10px rgba(0,0,0,0.1);}
+    .sidebar h3 {margin-bottom:10px;}
+    .sidebar label {display:block; margin:8px 0;}
+    .products {flex:1; display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:20px;}
+    .product {background:#fff; border-radius:10px; overflow:hidden; box-shadow:0 0 10px rgba(0,0,0,0.1); transition:0.3s;}
+    .product:hover {transform:translateY(-3px);}
+    .product img {width:100%; height:200px; object-fit:cover;}
+    .product-info {padding:10px; text-align:center;}
+    .product-info h4 {margin-bottom:5px; font-size:1.1rem;}
+    .product-info p {color:#777; font-size:0.9rem;}
+    .product-info button {margin-top:10px; padding:8px 15px; border:none; border-radius:5px; background:#4CAF50; color:white; cursor:pointer; transition:0.3s;}
+    .product-info button:hover {background:#45a049;}
+    footer {background:#333; color:#fff; text-align:center; padding:15px; margin-top:30px;}
+    .search-bar {margin-top:10px;}
+    .search-bar input {width:200px; padding:6px; border-radius:5px; border:1px solid #ccc;}
+    .cart-panel {position:fixed; top:0; right:-400px; width:300px; height:100%; background:white; box-shadow:-2px 0 10px rgba(0,0,0,0.2); transition:0.3s; padding:20px; overflow:auto;}
+    .cart-panel.active {right:0;}
+    .cart-panel h3 {margin-bottom:10px;}
+    .cart-item {display:flex; justify-content:space-between; margin-bottom:8px;}
+    .login-container, .seller-container {display:none; background:#fff; padding:20px; border-radius:10px; box-shadow:0 0 10px rgba(0,0,0,0.1); margin:20px auto; width:90%; max-width:400px;}
+    .login-container.active, .seller-container.active {display:block;}
+    form input, form select {width:100%; padding:8px; margin-bottom:10px; border:1px solid #ccc; border-radius:5px;}
+    form button {padding:10px; width:100%; background:#4CAF50; border:none; color:#fff; border-radius:5px; cursor:pointer;}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>👕 GreenWardrobe</h1>
+    <nav>
+      <a href="#" onclick="showSection('home')">首頁</a>
+      <a href="#" onclick="showSection('seller')">上架商品</a>
+      <a href="#" onclick="showSection('login')">會員登入</a>
+      <a href="#" id="cartBtn">🛒 購物車</a>
+      <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="搜尋商品...">
+      </div>
+    </nav>
+  </header>
+
+  <main id="homeSection">
+    <aside class="sidebar">
+      <h3>篩選條件</h3>
+      <label><input type="checkbox" class="filter" value="男裝"> 男裝</label>
+      <label><input type="checkbox" class="filter" value="女裝"> 女裝</label>
+      <label><input type="checkbox" class="filter" value="外套"> 外套</label>
+      <label><input type="checkbox" class="filter" value="牛仔褲"> 牛仔褲</label>
+    </aside>
+
+    <section class="products" id="productList">
+      <div class="product" data-category="男裝 外套">
+        <img src="https://picsum.photos/200/200?random=1">
+        <div class="product-info">
+          <h4>男裝外套</h4>
+          <p>$500</p>
+          <button onclick="addToCart('男裝外套', 500)">加入購物車</button>
+        </div>
+      </div>
+      <div class="product" data-category="女裝 牛仔褲">
+        <img src="https://picsum.photos/200/200?random=2">
+        <div class="product-info">
+          <h4>女裝牛仔褲</h4>
+          <p>$350</p>
+          <button onclick="addToCart('女裝牛仔褲', 350)">加入購物車</button>
+        </div>
+      </div>
+      <div class="product" data-category="女裝 外套">
+        <img src="https://picsum.photos/200/200?random=3">
+        <div class="product-info">
+          <h4>女裝外套</h4>
+          <p>$420</p>
+          <button onclick="addToCart('女裝外套', 420)">加入購物車</button>
+        </div>
+      </div>
+      <div class="product" data-category="男裝 牛仔褲">
+        <img src="https://picsum.photos/200/200?random=4">
+        <div class="product-info">
+          <h4>男裝牛仔褲</h4>
+          <p>$300</p>
+          <button onclick="addToCart('男裝牛仔褲', 300)">加入購物車</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <section id="sellerSection" class="seller-container">
+    <h2>賣家上架商品</h2>
+    <form id="sellerForm">
+      <input type="text" placeholder="商品名稱" id="itemName" required>
+      <input type="number" placeholder="價格" id="itemPrice" required>
+      <select id="itemCategory">
+        <option value="男裝">男裝</option>
+        <option value="女裝">女裝</option>
+        <option value="外套">外套</option>
+        <option value="牛仔褲">牛仔褲</option>
+      </select>
+      <input type="url" placeholder="商品圖片網址 (可選)" id="itemImage">
+      <button type="submit">上架商品</button>
+    </form>
+  </section>
+
+  <section id="loginSection" class="login-container">
+    <h2>會員登入</h2>
+    <form>
+      <input type="email" placeholder="電子郵件" required>
+      <input type="password" placeholder="密碼" required>
+      <button type="submit">登入</button>
+    </form>
+  </section>
+
+  <div class="cart-panel" id="cartPanel">
+    <h3>🛍 購物車</h3>
+    <div id="cartItems"></div>
+    <hr>
+    <p>總金額：<span id="totalPrice">0</span> 元</p>
+    <button onclick="checkout()">結帳</button>
+  </div>
+
+  <footer>
+    <p>© <span id="year"></span> GreenWardrobe 二手衣服購物網</p>
+  </footer>
+
+  <script>
+    const cart = [];
+    const cartPanel = document.getElementById('cartPanel');
+    const cartBtn = document.getElementById('cartBtn');
+    const productList = document.getElementById('productList');
+
+    cartBtn.addEventListener('click', () => {
+      cartPanel.classList.toggle('active');
+      renderCart();
+    });
+
+    document.querySelectorAll('.filter').forEach(f => {
+      f.addEventListener('change', filterProducts);
+    });
+
+    document.getElementById('searchInput').addEventListener('input', filterProducts);
+
+    function addToCart(name, price) {
+      cart.push({ name, price });
+      renderCart();
+      alert(`${name} 已加入購物車!`);
+    }
+
+    function renderCart() {
+      const cartItems = document.getElementById('cartItems');
+      cartItems.innerHTML = '';
+      let total = 0;
+      cart.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'cart-item';
+        div.innerHTML = `<span>${item.name}</span><span>$${item.price}</span>`;
+        cartItems.appendChild(div);
+        total += item.price;
+      });
+      document.getElementById('totalPrice').textContent = total;
+    }
+
+    function checkout() {
+      alert('感謝購買！這是模擬結帳系統。');
+      cart.length = 0;
+      renderCart();
+    }
+
+    function filterProducts() {
+      const search = document.getElementById('searchInput').value.toLowerCase();
+      const selected = Array.from(document.querySelectorAll('.filter:checked')).map(f => f.value);
+      document.querySelectorAll('.product').forEach(p => {
+        const category = p.getAttribute('data-category');
+        const name = p.querySelector('h4').textContent.toLowerCase();
+        const matchSearch = name.includes(search);
+        const matchCategory = selected.length === 0 || selected.some(v => category.includes(v));
+        p.style.display = matchSearch && matchCategory ? 'block' : 'none';
+      });
+    }
+
+    function showSection(section) {
+      document.getElementById('homeSection').style.display = 'none';
+      document.getElementById('sellerSection').classList.remove('active');
+      document.getElementById('loginSection').classList.remove('active');
+      if(section === 'seller') document.getElementById('sellerSection').classList.add('active');
+      else if(section === 'login') document.getElementById('loginSection').classList.add('active');
+      else document.getElementById('homeSection').style.display = 'flex';
+    }
+
+    document.getElementById('sellerForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('itemName').value;
+      const price = parseInt(document.getElementById('itemPrice').value);
+      const category = document.getElementById('itemCategory').value;
+      const image = document.getElementById('itemImage').value || 'https://picsum.photos/200/200?random=' + Math.floor(Math.random()*100);
+      const newItem = document.createElement('div');
+      newItem.className = 'product';
+      newItem.setAttribute('data-category', category);
+      newItem.innerHTML = `<img src="${image}"><div class='product-info'><h4>${name}</h4><p>$${price}</p><button onclick="addToCart('${name}', ${price})">加入購物車</button></div>`;
+      productList.appendChild(newItem);
+      alert('商品已上架！');
+      document.getElementById('sellerForm').reset();
+    });
+
+    document.getElementById('year').textContent = new Date().getFullYear();
+  </script>
+</body>
+</html>
